@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="BAT007"/>
+<meta name="theme-color" content="#000814"/>
+<link rel="manifest" href="manifest.json"/>
+<title>BAT007 – Devis BET</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════
+   VARIABLES & RESET
+═══════════════════════════════════════════════ */
+:root {
+  --black:    #000814;
+  --dark:     #010D1F;
+  --navy:     #021833;
+  --blue-d:   #032D60;
+  --blue:     #0553A4;
+  --blue-m:   #0A74E0;
+  --cyan:     #00B4FF;
+  --glow:     #00D4FF;
+  --gold:     #FFB800;
+  --green:    #00FF88;
+  --red:      #FF3366;
+  --text:     #C8E0FF;
+  --muted:    #4A7AAA;
+  --card:     rgba(2,22,52,0.92);
+  --border:   rgba(0,180,255,0.18);
+  --border-b: rgba(0,180,255,0.08);
+  --r:        12px;
+  --r-lg:     18px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{height:100%;background:var(--black);}
+body{
+  height:100%;
+  background:var(--black);
+  color:var(--text);
+  font-family:'Rajdhani',sans-serif;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ═══════════════════════════════════════════════
+   ANIMATED BACKGROUND
+═══════════════════════════════════════════════ */
+#bg-canvas{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background: radial-gradient(ellipse at 20% 50%, rgba(5,83,164,0.15) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 20%, rgba(0,180,255,0.08) 0%, transparent 50%),
+              var(--black);
+}
+.grid-lines{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,180,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,180,255,0.04) 1px, transparent 1px);
+  background-size:40px 40px;
+}
+.scan-line{
+  position:fixed;top:0;left:0;right:0;height:2px;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(0,212,255,0.6),transparent);
+  animation:scan 4s linear infinite;
+}
+@keyframes scan{0%{top:-2px;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:100vh;opacity:0}}
+
+/* ═══════════════════════════════════════════════
+   APP SHELL
+═══════════════════════════════════════════════ */
+#app{
+  display:flex;flex-direction:column;height:100vh;
+  max-width:480px;margin:0 auto;
+  position:relative;z-index:10;
+}
+
+/* ═══════════════════════════════════════════════
+   SPLASH SCREEN
+═══════════════════════════════════════════════ */
+#splash{
+  position:fixed;inset:0;z-index:999;
+  background:var(--black);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:20px;
+}
+.splash-logo{
+  font-family:'Orbitron',monospace;font-size:52px;font-weight:900;
+  color:transparent;
+  background:linear-gradient(135deg,var(--blue-m),var(--glow),var(--blue-m));
+  -webkit-background-clip:text;background-clip:text;
+  text-shadow:none;
+  letter-spacing:4px;
+  animation:logo-in 1s cubic-bezier(0.23,1,0.32,1) forwards;
+  opacity:0;transform:scale(0.5);
+}
+.splash-sub{
+  font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;
+  letter-spacing:8px;text-transform:uppercase;color:var(--muted);
+  animation:fade-in .6s .8s forwards;opacity:0;
+}
+.splash-bar{
+  width:200px;height:2px;background:rgba(0,180,255,0.15);border-radius:2px;overflow:hidden;
+  animation:fade-in .3s 1s forwards;opacity:0;
+}
+.splash-fill{
+  height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--glow));
+  border-radius:2px;animation:load-bar 1.2s 1s cubic-bezier(0.4,0,0.2,1) forwards;
+}
+.splash-ver{
+  font-family:'Orbitron',monospace;font-size:10px;color:var(--muted);
+  letter-spacing:3px;animation:fade-in .3s 2s forwards;opacity:0;
+}
+@keyframes logo-in{to{opacity:1;transform:scale(1)}}
+@keyframes fade-in{to{opacity:1}}
+@keyframes load-bar{to{width:100%}}
+#splash.hide{animation:splash-out .5s 2.5s forwards;}
+@keyframes splash-out{to{opacity:0;pointer-events:none;visibility:hidden}}
+
+/* ═══════════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════════ */
+#header{
+  flex-shrink:0;
+  background:linear-gradient(180deg,rgba(0,8,20,0.98) 0%,rgba(2,22,52,0.95) 100%);
+  border-bottom:1px solid var(--border);
+  padding:env(safe-area-inset-top,0) 0 0;
+  position:relative;overflow:hidden;
+}
+#header::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  animation:glow-line 3s ease-in-out infinite;
+}
+@keyframes glow-line{0%,100%{opacity:.4}50%{opacity:1}}
+.header-inner{
+  display:flex;align-items:center;gap:12px;padding:12px 14px 10px;
+}
+.hdr-logo{
+  font-family:'Orbitron',monospace;font-size:20px;font-weight:900;
+  color:transparent;
+  background:linear-gradient(135deg,var(--cyan),var(--blue-m));
+  -webkit-background-clip:text;background-clip:text;
+  letter-spacing:2px;
+}
+.hdr-divider{width:1px;height:28px;background:var(--border);}
+.hdr-info{flex:1;}
+.hdr-title{font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;}
+.hdr-sub{font-size:9px;color:var(--muted);letter-spacing:.5px;margin-top:1px;}
+.hdr-btn{
+  width:34px;height:34px;border:1px solid var(--border);
+  background:rgba(0,180,255,0.06);border-radius:10px;
+  color:var(--cyan);font-size:15px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;
+}
+.hdr-btn:active{background:rgba(0,180,255,0.15);transform:scale(.93);}
+
+/* ═══════════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════════ */
+#tabs{
+  display:flex;flex-shrink:0;
+  background:rgba(0,8,20,0.97);
+  border-bottom:1px solid var(--border-b);
+  position:relative;
+}
+.tab-indicator{
+  position:absolute;bottom:0;height:2px;
+  background:linear-gradient(90deg,var(--blue-m),var(--glow));
+  border-radius:2px;transition:left .3s cubic-bezier(0.4,0,0.2,1),width .3s;
+  box-shadow:0 0 12px var(--glow);
+}
+.tab{
+  flex:1;padding:9px 2px 8px;text-align:center;
+  font-family:'Rajdhani',sans-serif;font-size:9px;font-weight:700;
+  letter-spacing:.8px;text-transform:uppercase;
+  color:var(--muted);cursor:pointer;transition:color .2s;
+  user-select:none;
+}
+.tab.active{color:var(--cyan);}
+.tab-icon{font-size:15px;display:block;margin-bottom:2px;}
+
+/* ═══════════════════════════════════════════════
+   SCREENS
+═══════════════════════════════════════════════ */
+#screens{flex:1;overflow:hidden;position:relative;}
+.screen{
+  position:absolute;inset:0;overflow-y:auto;padding:12px;
+  display:none;-webkit-overflow-scrolling:touch;
+}
+.screen.active{display:block;animation:screen-in .25s ease-out;}
+@keyframes screen-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.screen::-webkit-scrollbar{width:2px;}
+.screen::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+/* ═══════════════════════════════════════════════
+   LOT CARDS
+═══════════════════════════════════════════════ */
+.lot-card{
+  background:var(--card);
+  border:1px solid var(--border-b);
+  border-radius:var(--r-lg);
+  margin-bottom:10px;overflow:hidden;
+  backdrop-filter:blur(12px);
+  transition:border-color .3s,box-shadow .3s;
+  animation:card-in .4s ease-out both;
+}
+.lot-card:nth-child(1){animation-delay:.05s}
+.lot-card:nth-child(2){animation-delay:.1s}
+.lot-card:nth-child(3){animation-delay:.15s}
+.lot-card:nth-child(4){animation-delay:.2s}
+.lot-card:nth-child(5){animation-delay:.25s}
+.lot-card:nth-child(6){animation-delay:.3s}
+.lot-card:nth-child(7){animation-delay:.35s}
+.lot-card:nth-child(8){animation-delay:.4s}
+@keyframes card-in{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+.lot-card.open{border-color:rgba(0,180,255,0.3);box-shadow:0 0 20px rgba(0,180,255,0.06);}
+
+.lot-header{
+  padding:12px 14px;display:flex;align-items:center;gap:10px;
+  cursor:pointer;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,rgba(5,83,164,0.4),rgba(3,45,96,0.6));
+  transition:background .2s;
+}
+.lot-header:active{background:linear-gradient(135deg,rgba(10,116,224,0.4),rgba(5,83,164,0.5));}
+.lot-header::before{
+  content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+  background:radial-gradient(circle at center,rgba(0,212,255,0.05),transparent 60%);
+  opacity:0;transition:opacity .3s;
+}
+.lot-header:active::before{opacity:1;}
+
+.lot-badge{
+  width:36px;height:36px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--blue),var(--blue-m));
+  border:1px solid rgba(0,180,255,0.3);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;font-size:9px;font-weight:700;color:#fff;
+  box-shadow:0 0 10px rgba(0,180,255,0.2);
+}
+.lot-emoji{font-size:16px;}
+.lot-info{flex:1;min-width:0;}
+.lot-name{font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lot-items-count{font-size:9px;color:var(--muted);margin-top:1px;letter-spacing:.3px;}
+.lot-total-hdr{
+  font-family:'Orbitron',monospace;font-size:11px;font-weight:700;
+  color:var(--gold);text-align:right;flex-shrink:0;
+}
+.lot-total-lbl{font-size:8px;color:var(--muted);font-family:'Rajdhani',sans-serif;display:block;}
+.chevron{
+  font-size:10px;color:var(--muted);flex-shrink:0;
+  transition:transform .3s cubic-bezier(0.4,0,0.2,1);
+}
+.lot-card.open .chevron{transform:rotate(180deg);color:var(--cyan);}
+
+/* Progress */
+.lot-progress{height:2px;background:rgba(0,180,255,0.08);}
+.lot-progress-fill{
+  height:100%;background:linear-gradient(90deg,var(--blue-m),var(--glow));
+  transition:width .6s cubic-bezier(0.4,0,0.2,1);
+  box-shadow:0 0 6px var(--glow);
+}
+
+/* Body */
+.lot-body{display:none;}
+.lot-card.open .lot-body{display:block;animation:body-in .25s ease-out;}
+@keyframes body-in{from{opacity:0}to{opacity:1}}
+
+/* Items */
+.item-row{
+  padding:10px 14px;
+  border-bottom:1px solid var(--border-b);
+  display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start;
+  transition:background .15s;
+}
+.item-row:last-child{border-bottom:none;}
+.item-row:active{background:rgba(0,180,255,0.04);}
+.item-desc{font-size:12px;font-weight:600;color:var(--text);line-height:1.3;}
+.item-meta{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap;}
+.item-ref{
+  font-family:'Orbitron',monospace;font-size:8px;color:var(--blue-m);
+  background:rgba(10,116,224,0.12);padding:2px 6px;border-radius:4px;
+  border:1px solid rgba(10,116,224,0.2);
+}
+.item-unit{
+  font-size:9px;color:var(--muted);
+  background:rgba(255,255,255,0.04);padding:2px 6px;border-radius:4px;
+}
+.item-right{text-align:right;}
+.qty-ctrl{display:flex;align-items:center;gap:5px;justify-content:flex-end;margin-bottom:4px;}
+.qty-btn{
+  width:26px;height:26px;border-radius:8px;
+  border:1px solid rgba(0,180,255,0.2);
+  background:rgba(0,180,255,0.06);
+  color:var(--cyan);font-size:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .15s;font-weight:700;line-height:1;
+}
+.qty-btn:active{background:rgba(0,180,255,0.2);transform:scale(.9);}
+.qty-input{
+  width:50px;text-align:center;
+  background:rgba(0,20,50,0.8);
+  border:1px solid rgba(0,180,255,0.25);border-radius:8px;
+  color:var(--gold);font-family:'Orbitron',monospace;font-size:12px;font-weight:700;
+  padding:3px 4px;
+}
+.qty-input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 8px rgba(0,212,255,0.2);}
+.pu-input{
+  width:85px;text-align:right;
+  background:rgba(0,20,50,0.5);border:1px solid rgba(0,180,255,0.1);
+  border-radius:6px;color:var(--muted);
+  font-family:'Orbitron',monospace;font-size:9px;padding:2px 5px;
+}
+.pu-input:focus{outline:none;border-color:rgba(0,180,255,0.3);}
+.item-total-val{
+  font-family:'Orbitron',monospace;font-size:11px;font-weight:700;color:var(--gold);
+  transition:all .3s;
+}
+.item-total-val.pulse{animation:pulse-val .3s ease-out;}
+@keyframes pulse-val{0%{transform:scale(1.1);color:#fff}100%{transform:scale(1);color:var(--gold)}}
+
+/* Subtotal */
+.lot-subtotal{
+  background:linear-gradient(135deg,rgba(5,83,164,0.3),rgba(10,116,224,0.2));
+  padding:10px 14px;display:flex;justify-content:space-between;align-items:center;
+  border-top:1px solid var(--border);
+}
+.lot-subtotal-lbl{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.lot-subtotal-val{font-family:'Orbitron',monospace;font-size:13px;font-weight:700;color:var(--cyan);}
+
+/* ═══════════════════════════════════════════════
+   GENERATE DEVIS BUTTON
+═══════════════════════════════════════════════ */
+.gen-btn-wrap{
+  position:sticky;bottom:10px;z-index:50;
+  margin:12px 0 4px;
+}
+.gen-btn{
+  width:100%;padding:16px;
+  background:linear-gradient(135deg,var(--blue),var(--blue-m),var(--cyan));
+  background-size:200% 200%;
+  border:none;border-radius:var(--r-lg);
+  color:#fff;font-family:'Orbitron',monospace;font-size:13px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  box-shadow:0 4px 30px rgba(0,180,255,0.35),0 0 60px rgba(0,180,255,0.1);
+  transition:all .3s;
+  animation:btn-glow 2s ease-in-out infinite;
+  position:relative;overflow:hidden;
+}
+.gen-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,0.12) 50%,transparent 70%);
+  transform:translateX(-100%);transition:transform .5s;
+}
+.gen-btn:active::before{transform:translateX(100%);}
+.gen-btn:active{transform:scale(.97);box-shadow:0 2px 15px rgba(0,180,255,0.3);}
+@keyframes btn-glow{
+  0%,100%{box-shadow:0 4px 30px rgba(0,180,255,0.35),0 0 60px rgba(0,180,255,0.1);}
+  50%{box-shadow:0 4px 40px rgba(0,212,255,0.55),0 0 80px rgba(0,212,255,0.15);}
+}
+.gen-btn-icon{font-size:18px;}
+
+/* ═══════════════════════════════════════════════
+   RECAP SCREEN
+═══════════════════════════════════════════════ */
+.proj-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:16px;margin-bottom:12px;
+  backdrop-filter:blur(12px);
+  animation:card-in .3s ease-out;
+}
+.proj-card h3{
+  font-family:'Orbitron',monospace;font-size:10px;font-weight:700;
+  color:var(--cyan);letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:14px;display:flex;align-items:center;gap:8px;
+}
+.proj-card h3::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent);}
+.proj-field{margin-bottom:10px;}
+.proj-label{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:700;}
+.proj-input{
+  width:100%;background:transparent;border:none;
+  border-bottom:1px solid var(--border);
+  color:#fff;font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;
+  padding:5px 0;margin-top:2px;transition:border-color .2s;
+}
+.proj-input:focus{outline:none;border-bottom-color:var(--cyan);}
+
+.recap-card{
+  background:var(--card);border:1px solid var(--border-b);
+  border-radius:var(--r-lg);margin-bottom:12px;overflow:hidden;
+  backdrop-filter:blur(12px);animation:card-in .3s .1s ease-out both;
+}
+.recap-card-hdr{
+  padding:10px 14px;
+  background:linear-gradient(135deg,rgba(5,83,164,0.4),rgba(3,45,96,0.5));
+  font-family:'Orbitron',monospace;font-size:10px;font-weight:700;
+  color:var(--cyan);letter-spacing:1.5px;text-transform:uppercase;
+}
+.recap-lot-row{
+  display:flex;align-items:center;padding:10px 14px;
+  border-bottom:1px solid var(--border-b);gap:10px;
+  transition:background .15s;
+}
+.recap-lot-row:last-child{border-bottom:none;}
+.recap-badge{
+  width:30px;height:30px;border-radius:8px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--blue-d),var(--blue));
+  border:1px solid rgba(0,180,255,0.2);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;font-size:8px;font-weight:700;color:var(--cyan);
+}
+.recap-name{flex:1;}
+.recap-name-t{font-size:11px;font-weight:700;color:var(--text);}
+.recap-pct{font-size:9px;color:var(--muted);margin-top:1px;}
+.recap-pct-bar{
+  height:3px;background:rgba(0,180,255,0.1);border-radius:2px;margin-top:4px;
+}
+.recap-pct-fill{
+  height:100%;background:linear-gradient(90deg,var(--blue-m),var(--cyan));
+  border-radius:2px;transition:width .8s cubic-bezier(0.4,0,0.2,1);
+  box-shadow:0 0 4px var(--cyan);
+}
+.recap-val{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;color:var(--gold);}
+
+/* Total block */
+.total-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r-lg);overflow:hidden;margin-bottom:12px;
+  backdrop-filter:blur(12px);animation:card-in .3s .2s ease-out both;
+}
+.total-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px 14px;border-bottom:1px solid var(--border-b);
+}
+.total-row:last-child{border-bottom:none;}
+.total-row.mid{background:rgba(5,83,164,0.2);}
+.total-row.grand{
+  background:linear-gradient(135deg,rgba(5,83,164,0.5),rgba(10,116,224,0.4));
+  padding:14px;
+}
+.total-lbl{font-size:12px;font-weight:600;color:var(--text);}
+.total-lbl small{display:block;font-size:9px;color:var(--muted);}
+.total-val{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;color:var(--gold);}
+.total-row.grand .total-lbl{font-size:13px;font-weight:800;color:#fff;}
+.total-row.grand .total-val{font-size:16px;color:var(--glow);}
+
+/* Action buttons */
+.action-row{display:flex;gap:8px;margin-bottom:10px;}
+.act-btn{
+  flex:1;padding:13px 8px;border:none;border-radius:var(--r);
+  font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;
+  letter-spacing:.5px;text-transform:uppercase;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:all .2s;position:relative;overflow:hidden;
+}
+.act-btn:active{transform:scale(.96);}
+.act-btn.primary{
+  background:linear-gradient(135deg,var(--blue),var(--blue-m));
+  color:#fff;box-shadow:0 4px 20px rgba(10,116,224,0.3);
+  border:1px solid rgba(0,180,255,0.2);
+}
+.act-btn.success{
+  background:linear-gradient(135deg,#006837,#00A550);
+  color:#fff;box-shadow:0 4px 20px rgba(0,255,136,0.2);
+  border:1px solid rgba(0,255,136,0.15);
+}
+.act-btn.danger{
+  background:linear-gradient(135deg,#7B0020,#C0003A);
+  color:#fff;border:1px solid rgba(255,51,102,0.2);
+}
+
+/* ═══════════════════════════════════════════════
+   PARAMS SCREEN
+═══════════════════════════════════════════════ */
+.param-card{
+  background:var(--card);border:1px solid var(--border-b);
+  border-radius:var(--r-lg);margin-bottom:12px;overflow:hidden;
+  backdrop-filter:blur(12px);animation:card-in .3s ease-out both;
+}
+.param-card-hdr{
+  padding:11px 14px;
+  background:linear-gradient(135deg,rgba(5,83,164,0.4),rgba(3,45,96,0.5));
+  font-family:'Orbitron',monospace;font-size:10px;font-weight:700;
+  color:var(--cyan);letter-spacing:1.5px;text-transform:uppercase;
+}
+.param-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 14px;border-bottom:1px solid var(--border-b);
+}
+.param-row:last-child{border-bottom:none;}
+.param-lbl{font-size:12px;font-weight:600;color:var(--text);}
+.param-sub{font-size:9px;color:var(--muted);margin-top:1px;}
+.param-input{
+  background:rgba(0,20,50,0.8);border:1px solid rgba(0,180,255,0.25);
+  border-radius:10px;color:var(--gold);
+  font-family:'Orbitron',monospace;font-size:13px;font-weight:700;
+  padding:7px 10px;width:85px;text-align:center;
+  transition:border-color .2s,box-shadow .2s;
+}
+.param-input:focus{
+  outline:none;border-color:var(--cyan);
+  box-shadow:0 0 12px rgba(0,212,255,0.2);
+}
+
+/* ═══════════════════════════════════════════════
+   DEVIS MODAL (GENERATE)
+═══════════════════════════════════════════════ */
+#modal-overlay{
+  position:fixed;inset:0;z-index:500;
+  background:rgba(0,8,20,0.95);
+  backdrop-filter:blur(8px);
+  display:none;align-items:flex-end;
+  animation:none;
+}
+#modal-overlay.show{display:flex;animation:modal-bg-in .3s ease-out;}
+@keyframes modal-bg-in{from{opacity:0}to{opacity:1}}
+#modal{
+  width:100%;max-width:480px;margin:0 auto;
+  background:linear-gradient(180deg,var(--navy) 0%,var(--dark) 100%);
+  border-top:1px solid var(--border);
+  border-radius:var(--r-lg) var(--r-lg) 0 0;
+  padding:0 0 env(safe-area-inset-bottom,20px);
+  max-height:90vh;overflow-y:auto;
+  animation:modal-in .35s cubic-bezier(0.4,0,0.2,1);
+  box-shadow:0 -20px 60px rgba(0,180,255,0.1);
+}
+@keyframes modal-in{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-drag{width:40px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 16px;}
+.modal-title{
+  font-family:'Orbitron',monospace;font-size:14px;font-weight:700;
+  color:transparent;background:linear-gradient(135deg,var(--cyan),var(--blue-m));
+  -webkit-background-clip:text;background-clip:text;
+  text-align:center;letter-spacing:2px;padding:0 16px;margin-bottom:20px;
+}
+.modal-section{padding:0 16px 16px;}
+.modal-sec-title{
+  font-size:9px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:2px;margin-bottom:10px;
+  display:flex;align-items:center;gap:8px;
+}
+.modal-sec-title::after{content:'';flex:1;height:1px;background:var(--border-b);}
+
+/* Devis preview lines */
+.devis-line{
+  display:flex;justify-content:space-between;padding:8px 0;
+  border-bottom:1px solid var(--border-b);font-size:11px;
+}
+.devis-line:last-child{border-bottom:none;}
+.devis-line .dl{color:var(--muted);}
+.devis-line .dv{font-family:'Orbitron',monospace;color:var(--gold);font-size:10px;}
+.devis-total-line{
+  display:flex;justify-content:space-between;padding:12px 14px;
+  background:linear-gradient(135deg,rgba(5,83,164,0.4),rgba(10,116,224,0.3));
+  border-radius:var(--r);margin:12px 16px;
+  border:1px solid rgba(0,180,255,0.2);
+}
+.devis-total-line .dl{font-size:14px;font-weight:800;color:#fff;}
+.devis-total-line .dv{font-family:'Orbitron',monospace;font-size:15px;color:var(--glow);font-weight:900;}
+
+.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 16px;}
+.modal-btn{
+  padding:13px;border:none;border-radius:var(--r);
+  font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;
+  letter-spacing:.5px;text-transform:uppercase;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.modal-btn:active{transform:scale(.96);}
+.modal-btn.csv{background:linear-gradient(135deg,var(--blue),var(--blue-m));color:#fff;}
+.modal-btn.pdf{background:linear-gradient(135deg,#006837,#00A550);color:#fff;}
+.modal-btn.share{background:rgba(255,255,255,0.06);color:var(--text);border:1px solid var(--border);grid-column:1/-1;}
+.modal-btn.close-btn{background:rgba(255,51,102,0.1);color:var(--red);border:1px solid rgba(255,51,102,0.2);grid-column:1/-1;}
+
+/* ═══════════════════════════════════════════════
+   INSTALL BANNER
+═══════════════════════════════════════════════ */
+#install-banner{
+  display:none;
+  background:linear-gradient(135deg,var(--blue-d),var(--blue));
+  border:1px solid rgba(0,180,255,0.3);
+  margin:12px;border-radius:var(--r);padding:12px 14px;
+  cursor:pointer;align-items:center;gap:10px;
+  animation:slide-up .4s ease-out;
+}
+#install-banner.show{display:flex;}
+@keyframes slide-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.install-icon{font-size:22px;}
+.install-text p{font-size:12px;font-weight:700;color:#fff;}
+.install-text small{font-size:9px;color:rgba(255,255,255,.6);letter-spacing:.5px;}
+.install-arrow{
+  font-family:'Orbitron',monospace;font-size:18px;color:var(--cyan);
+  animation:arrow-pulse 1.5s ease-in-out infinite;
+}
+@keyframes arrow-pulse{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+#toast{
+  position:fixed;bottom:80px;left:50%;
+  transform:translateX(-50%) translateY(16px);
+  background:linear-gradient(135deg,var(--blue),var(--blue-m));
+  border:1px solid rgba(0,180,255,0.3);
+  color:#fff;padding:10px 20px;border-radius:30px;
+  font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;
+  opacity:0;transition:all .3s;pointer-events:none;z-index:999;
+  white-space:nowrap;box-shadow:0 4px 20px rgba(0,180,255,0.3);
+  letter-spacing:.3px;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ═══════════════════════════════════════════════
+   BOTTOM SAFE
+═══════════════════════════════════════════════ */
+#bottom-safe{height:env(safe-area-inset-bottom,0);background:var(--dark);flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND -->
+<div id="bg-canvas"></div>
+<div class="grid-lines"></div>
+<div class="scan-line"></div>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">BAT007</div>
+  <div class="splash-sub">Bureau d'Études · Devis Quantitatif</div>
+  <div class="splash-bar"><div class="splash-fill"></div></div>
+  <div class="splash-ver">v2.0 · PWA · OFFLINE</div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div id="header">
+    <div class="header-inner">
+      <div class="hdr-logo">BAT007</div>
+      <div class="hdr-divider"></div>
+      <div class="hdr-info">
+        <div class="hdr-title">Devis Quantitatif</div>
+        <div class="hdr-sub" id="hdr-total-display">Calcul en cours…</div>
+      </div>
+      <button class="hdr-btn" onclick="openModal()" title="Générer le devis">📄</button>
+      <button class="hdr-btn" onclick="saveState();showToast('✓ Sauvegardé')" title="Sauvegarder">💾</button>
+    </div>
+  </div>
+
+  <div id="tabs">
+    <div class="tab-indicator" id="tab-indicator"></div>
+    <div class="tab active" data-tab="lots" onclick="switchTab('lots')"><span class="tab-icon">📋</span>LOTS</div>
+    <div class="tab" data-tab="recap" onclick="switchTab('recap')"><span class="tab-icon">📊</span>RÉCAP</div>
+    <div class="tab" data-tab="params" onclick="switchTab('params')"><span class="tab-icon">⚙️</span>PARAMS</div>
+  </div>
+
+  <div id="screens">
+    <!-- LOTS -->
+    <div id="screen-lots" class="screen active"></div>
+
+    <!-- RECAP -->
+    <div id="screen-recap" class="screen">
+      <div class="proj-card">
+        <h3>📁 Informations projet</h3>
+        <div class="proj-field">
+          <div class="proj-label">Nom du projet</div>
+          <input class="proj-input" id="proj-nom" placeholder="Ex: Construction siège social" value=""/>
+        </div>
+        <div class="proj-field">
+          <div class="proj-label">Maître d'ouvrage</div>
+          <input class="proj-input" id="proj-moa" placeholder="Nom du maître d'ouvrage" value=""/>
+        </div>
+        <div class="proj-field">
+          <div class="proj-label">Bureau d'études</div>
+          <input class="proj-input" id="proj-bet" placeholder="BAT007 Bureau d'Études" value="BAT007 Bureau d'Études"/>
+        </div>
+        <div class="proj-field">
+          <div class="proj-label">Localisation</div>
+          <input class="proj-input" id="proj-lieu" placeholder="Ville, Pays"/>
+        </div>
+        <div class="proj-field">
+          <div class="proj-label">Date</div>
+          <input class="proj-input" id="proj-date" type="date"/>
+        </div>
+      </div>
+      <div class="recap-card">
+        <div class="recap-card-hdr">📊 Répartition par lot</div>
+        <div id="recap-lots"></div>
+      </div>
+      <div class="total-card" id="recap-totals"></div>
+      <div class="action-row">
+        <button class="act-btn primary" onclick="exportCSV()">📤 CSV</button>
+        <button class="act-btn success" onclick="window.print()">🖨️ PDF</button>
+      </div>
+      <button class="act-btn danger" style="width:100%;margin-bottom:12px;" onclick="resetConfirm()">🗑️ Réinitialiser</button>
+    </div>
+
+    <!-- PARAMS -->
+    <div id="screen-params" class="screen">
+      <div class="param-card">
+        <div class="param-card-hdr">💰 Paramètres financiers</div>
+        <div class="param-row">
+          <div><div class="param-lbl">TVA</div><div class="param-sub">Taxe sur la valeur ajoutée</div></div>
+          <input class="param-input" id="p-tva" type="number" value="20" min="0" max="100" step="0.5" onchange="recalc()"/>
+        </div>
+        <div class="param-row">
+          <div><div class="param-lbl">Imprévus</div><div class="param-sub">% appliqué au total HT</div></div>
+          <input class="param-input" id="p-imprev" type="number" value="10" min="0" max="50" step="0.5" onchange="recalc()"/>
+        </div>
+        <div class="param-row">
+          <div><div class="param-lbl">Frais généraux</div><div class="param-sub">% appliqué au total HT</div></div>
+          <input class="param-input" id="p-fg" type="number" value="8" min="0" max="30" step="0.5" onchange="recalc()"/>
+        </div>
+      </div>
+      <div class="param-card" id="coeff-card">
+        <div class="param-card-hdr">🔧 Coefficients de correction par lot</div>
+        <div id="coeff-rows"></div>
+      </div>
+      <div class="param-card">
+        <div class="param-card-hdr">ℹ️ À propos de BAT007</div>
+        <div class="param-row">
+          <div><div class="param-lbl">Application</div><div class="param-sub">PWA installable — hors-ligne</div></div>
+          <span style="font-family:'Orbitron',monospace;font-size:11px;color:var(--cyan)">v2.0</span>
+        </div>
+        <div class="param-row">
+          <div><div class="param-lbl">Devise</div><div class="param-sub">Franc CFA</div></div>
+          <span style="font-family:'Orbitron',monospace;font-size:11px;color:var(--gold)">FCFA</span>
+        </div>
+        <div class="param-row">
+          <div><div class="param-lbl">Phase</div><div class="param-sub">Avant-Projet Détaillé ±20%</div></div>
+          <span style="font-family:'Orbitron',monospace;font-size:10px;color:var(--muted)">APD</span>
+        </div>
+        <div class="param-row">
+          <div><div class="param-lbl">Données</div><div class="param-sub">Sauvegarde locale automatique</div></div>
+          <span style="font-size:18px;">🔒</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="bottom-safe"></div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner" onclick="installApp()">
+  <div class="install-icon">📲</div>
+  <div class="install-text">
+    <p>Installer BAT007</p>
+    <small>AJOUTER À L'ÉCRAN D'ACCUEIL</small>
+  </div>
+  <div class="install-arrow">→</div>
+</div>
+
+<!-- GENERATE MODAL -->
+<div id="modal-overlay" onclick="e => e.target===this && closeModal()">
+  <div id="modal">
+    <div class="modal-drag"></div>
+    <div class="modal-title">⚡ GÉNÉRER LE DEVIS</div>
+
+    <div class="modal-section">
+      <div class="modal-sec-title">Récapitulatif</div>
+      <div id="modal-lines"></div>
+    </div>
+
+    <div class="devis-total-line">
+      <span class="dl">TOTAL TTC</span>
+      <span class="dv" id="modal-ttc">—</span>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-sec-title">Exporter</div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn csv" onclick="exportCSV();closeModal()">📤 Exporter CSV</button>
+      <button class="modal-btn pdf" onclick="window.print();closeModal()">🖨️ Imprimer PDF</button>
+      <button class="modal-btn share" onclick="shareDevis()">🔗 Partager le récapitulatif</button>
+      <button class="modal-btn close-btn" onclick="closeModal()">✕ Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════════════════════ */
+const LOTS = [
+  { id:'I',   name:'Terrassements généraux',     emoji:'⛏️', items:[
+    {ref:'T-001',desc:'Déblai en terrain ordinaire (DTO)',      unit:'m³',qty:500,  pu:3500},
+    {ref:'T-002',desc:'Remblai compacté (RC)',                  unit:'m³',qty:300,  pu:4200},
+    {ref:'T-003',desc:'Évacuation des déblais excédentaires',   unit:'m³',qty:200,  pu:2500},
+    {ref:'T-004',desc:'Nivellement et compactage de plateforme',unit:'m²',qty:800,  pu:1200},
+  ]},
+  { id:'II',  name:'Fondations & Béton armé',    emoji:'🏗️', items:[
+    {ref:'F-001',desc:'Béton de propreté (Dos. 150 kg/m³)',    unit:'m³',qty:20,   pu:45000},
+    {ref:'F-002',desc:'Béton armé fondations (Dos. 350 kg/m³)',unit:'m³',qty:60,   pu:95000},
+    {ref:'F-003',desc:'Aciers haute adhérence HA fondations',  unit:'kg', qty:4500, pu:950},
+    {ref:'F-004',desc:'Coffrages fondations (bois)',           unit:'m²',qty:120,  pu:8500},
+    {ref:'F-005',desc:'Béton armé voiles sous-sol',            unit:'m³',qty:45,   pu:98000},
+    {ref:'F-006',desc:'Enduit étanche fondations',             unit:'m²',qty:200,  pu:6500},
+  ]},
+  { id:'III', name:'Maçonnerie & Gros œuvre',    emoji:'🧱', items:[
+    {ref:'M-001',desc:'Mur parpaings creux 20×20×40',unit:'m²',qty:600,pu:12500},
+    {ref:'M-002',desc:'Mur parpaings pleins 15 cm',  unit:'m²',qty:200,pu:11000},
+    {ref:'M-003',desc:'Cloisons carreaux de plâtre', unit:'m²',qty:350,pu:9500},
+    {ref:'M-004',desc:'Poteaux béton armé',          unit:'m³',qty:30, pu:105000},
+    {ref:'M-005',desc:'Poutres béton armé',          unit:'m³',qty:25, pu:108000},
+    {ref:'M-006',desc:'Dalle béton armé 15 cm',      unit:'m³',qty:80, pu:98000},
+    {ref:'M-007',desc:'Aciers HA superstructure',    unit:'kg', qty:8000,pu:950},
+  ]},
+  { id:'IV',  name:'Charpente & Couverture',     emoji:'🏠', items:[
+    {ref:'C-001',desc:'Charpente métallique tubulaire',unit:'kg', qty:3200,pu:1200},
+    {ref:'C-002',desc:'Bac acier galvanisé type IBR', unit:'m²',qty:450, pu:9800},
+    {ref:'C-003',desc:'Faîtière, rive et bavettes',   unit:'ml', qty:120, pu:3500},
+    {ref:'C-004',desc:'Gouttières et descentes EP',   unit:'ml', qty:80,  pu:4200},
+  ]},
+  { id:'V',   name:'Menuiseries aluminium & Bois',emoji:'🚪', items:[
+    {ref:'ME-001',desc:"Porte d'entrée aluminium 0,9×2,1m",unit:'U',  qty:4,  pu:185000},
+    {ref:'ME-002',desc:'Fenêtre aluminium 1,2×1,2m',       unit:'U',  qty:20, pu:125000},
+    {ref:'ME-003',desc:'Porte intérieure bois isoplane',   unit:'U',  qty:15, pu:85000},
+    {ref:'ME-004',desc:'Vitrage simple 6mm',               unit:'m²',qty:60, pu:18500},
+  ]},
+  { id:'VI',  name:'Plomberie & Sanitaire',      emoji:'🔧', items:[
+    {ref:'P-001',desc:'Réseau eau froide PVC Ø20-32',    unit:'ml',qty:200,pu:4500},
+    {ref:'P-002',desc:'Réseau eau chaude cuivre Ø12-22', unit:'ml',qty:150,pu:7800},
+    {ref:'P-003',desc:'Réseau évacuation PVC Ø50-100',   unit:'ml',qty:180,pu:3200},
+    {ref:'P-004',desc:'WC suspendu complet',              unit:'U', qty:6,  pu:95000},
+    {ref:'P-005',desc:'Lavabo + robinetterie',            unit:'U', qty:8,  pu:65000},
+    {ref:'P-006',desc:'Évier inox + robinetterie',        unit:'U', qty:3,  pu:55000},
+  ]},
+  { id:'VII', name:'Installations électriques',  emoji:'⚡', items:[
+    {ref:'E-001',desc:'Tableau général basse tension TGBT',unit:'Ens.',qty:1,  pu:850000},
+    {ref:'E-002',desc:'Câble 2×1,5mm² éclairage',         unit:'ml', qty:800, pu:1200},
+    {ref:'E-003',desc:'Câble 3×2,5mm² prises',            unit:'ml', qty:600, pu:1500},
+    {ref:'E-004',desc:'Point lumineux complet',            unit:'U',  qty:60,  pu:18500},
+    {ref:'E-005',desc:'Prise de courant 2P+T',             unit:'U',  qty:80,  pu:8500},
+    {ref:'E-006',desc:'Climatiseur split 12000 BTU',       unit:'U',  qty:8,   pu:280000},
+  ]},
+  { id:'VIII',name:'Revêtements & Finitions',    emoji:'🎨', items:[
+    {ref:'R-001',desc:'Carrelage sol grès cérame 60×60',unit:'m²',qty:500, pu:18500},
+    {ref:'R-002',desc:'Faïence murale salle de bain',   unit:'m²',qty:120, pu:14500},
+    {ref:'R-003',desc:'Enduit de finition intérieur',   unit:'m²',qty:1200,pu:3500},
+    {ref:'R-004',desc:'Peinture acrylique 2 couches',   unit:'m²',qty:1500,pu:2800},
+    {ref:'R-005',desc:'Faux-plafond dalles 60×60',      unit:'m²',qty:400, pu:9500},
+  ]},
+];
+
+/* ═══════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════ */
+let state = { quantities:{}, puValues:{}, coeffs:{} };
+try { const s=localStorage.getItem('bat007-v2'); if(s) state={...state,...JSON.parse(s)}; }catch(e){}
+
+function saveState(){
+  try{ localStorage.setItem('bat007-v2',JSON.stringify(state)); }catch(e){}
+}
+function getQty(li,ii){ return state.quantities[`${li}_${ii}`]??LOTS[li].items[ii].qty; }
+function getPU(li,ii){  return state.puValues[`${li}_${ii}`]  ??LOTS[li].items[ii].pu; }
+function getCoeff(li){  return state.coeffs[li]??1.0; }
+const getTVA    = ()=>parseFloat(document.getElementById('p-tva')?.value   ||20);
+const getImprev = ()=>parseFloat(document.getElementById('p-imprev')?.value||10);
+const getFG     = ()=>parseFloat(document.getElementById('p-fg')?.value    ||8);
+
+function lotTotal(li){ let t=0; LOTS[li].items.forEach((_,ii)=>{ t+=getQty(li,ii)*getPU(li,ii)*getCoeff(li); }); return t; }
+function lotTotalHT(li){ let t=0; LOTS[li].items.forEach((_,ii)=>{ t+=getQty(li,ii)*getPU(li,ii); }); return t; }
+function grandHT(){ return LOTS.reduce((_,__,i)=>_+lotTotalHT(i),0); }
+function grandCorr(){ return LOTS.reduce((_,__,i)=>_+lotTotal(i),0); }
+
+const fmt = n => new Intl.NumberFormat('fr-FR').format(Math.round(n));
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER LOTS
+═══════════════════════════════════════════════════════════ */
+function renderLots(){
+  const el=document.getElementById('screen-lots');
+  el.innerHTML = LOTS.map((lot,li)=>{
+    const st=lotTotal(li);
+    const items=lot.items.map((item,ii)=>{
+      const qty=getQty(li,ii), pu=getPU(li,ii);
+      return `
+      <div class="item-row">
+        <div>
+          <div class="item-desc">${item.desc}</div>
+          <div class="item-meta">
+            <span class="item-ref">${item.ref}</span>
+            <span class="item-unit">${item.unit}</span>
+            <input class="pu-input" type="number" value="${pu}"
+              onchange="setPU(${li},${ii},this.value)" title="Prix unitaire (FCFA)"/>
+          </div>
+        </div>
+        <div class="item-right">
+          <div class="qty-ctrl">
+            <button class="qty-btn" onclick="changeQty(${li},${ii},-1)">−</button>
+            <input class="qty-input" type="number" value="${qty}" min="0"
+              onchange="setQty(${li},${ii},this.value)" id="qty-${li}-${ii}"/>
+            <button class="qty-btn" onclick="changeQty(${li},${ii},1)">+</button>
+          </div>
+          <div class="item-total-val" id="tot-${li}-${ii}">${fmt(qty*pu*getCoeff(li))}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `
+    <div class="lot-card" id="card-${li}">
+      <div class="lot-header" onclick="toggleCard(${li})">
+        <div class="lot-badge">${lot.id}</div>
+        <div class="lot-emoji">${lot.emoji}</div>
+        <div class="lot-info">
+          <div class="lot-name">${lot.name}</div>
+          <div class="lot-items-count">${lot.items.length} postes</div>
+        </div>
+        <div class="lot-total-hdr" id="hdr-tot-${li}">
+          <span class="lot-total-lbl">SOUS-TOTAL</span>
+          ${fmt(st)}
+        </div>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="lot-progress">
+        <div class="lot-progress-fill" id="pb-${li}" style="width:0%"></div>
+      </div>
+      <div class="lot-body">
+        ${items}
+        <div class="lot-subtotal">
+          <span class="lot-subtotal-lbl">Sous-total LOT ${lot.id}</span>
+          <span class="lot-subtotal-val" id="st-${li}">${fmt(st)} FCFA</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML += `
+    <div class="gen-btn-wrap">
+      <button class="gen-btn" onclick="openModal()">
+        <span class="gen-btn-icon">⚡</span>
+        GÉNÉRER LE DEVIS
+        <span class="gen-btn-icon">📄</span>
+      </button>
+    </div>`;
+
+  // animate progress bars
+  setTimeout(updateAllProgress, 300);
+}
+
+function updateAllProgress(){
+  const grand=grandCorr();
+  LOTS.forEach((_,li)=>{
+    const pb=document.getElementById(`pb-${li}`);
+    if(pb) pb.style.width=(grand>0?lotTotal(li)/grand*100:0)+'%';
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER PARAMS
+═══════════════════════════════════════════════════════════ */
+function renderParams(){
+  const cr=document.getElementById('coeff-rows');
+  if(!cr) return;
+  cr.innerHTML=LOTS.map((lot,li)=>`
+    <div class="param-row">
+      <div>
+        <div class="param-lbl">${lot.emoji} LOT ${lot.id}</div>
+        <div class="param-sub">${lot.name}</div>
+      </div>
+      <input class="param-input" type="number" value="${getCoeff(li)}"
+        min="0.5" max="3" step="0.05" style="width:72px;font-size:13px;"
+        onchange="setCoeff(${li},this.value)"/>
+    </div>`).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER RECAP
+═══════════════════════════════════════════════════════════ */
+function renderRecap(){
+  const rl=document.getElementById('recap-lots');
+  const rt=document.getElementById('recap-totals');
+  if(!rl||!rt) return;
+  const gCorr=grandCorr(), gHT=grandHT();
+
+  rl.innerHTML=LOTS.map((lot,li)=>{
+    const tot=lotTotal(li);
+    const pct=gCorr>0?(tot/gCorr*100):0;
+    return `
+    <div class="recap-lot-row">
+      <div class="recap-badge">${lot.id}</div>
+      <div class="recap-name">
+        <div class="recap-name-t">${lot.emoji} ${lot.name}</div>
+        <div class="recap-pct">${pct.toFixed(1)}% du total</div>
+        <div class="recap-pct-bar"><div class="recap-pct-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="recap-val">${fmt(tot)}</div>
+    </div>`;
+  }).join('');
+
+  const tva=getTVA(), imp=getImprev(), fg=getFG();
+  const impAmt=gHT*imp/100, fgAmt=gHT*fg/100;
+  const base=gHT+impAmt+fgAmt, tvaAmt=base*tva/100, ttc=base+tvaAmt;
+
+  rt.innerHTML=`
+    <div class="total-row"><span class="total-lbl">Total HT</span><span class="total-val">${fmt(gHT)} FCFA</span></div>
+    <div class="total-row"><span class="total-lbl">Imprévus <small>${imp}% du HT</small></span><span class="total-val">${fmt(impAmt)} FCFA</span></div>
+    <div class="total-row"><span class="total-lbl">Frais généraux <small>${fg}% du HT</small></span><span class="total-val">${fmt(fgAmt)} FCFA</span></div>
+    <div class="total-row mid"><span class="total-lbl" style="color:#fff;font-weight:700;">Base HT</span><span class="total-val">${fmt(base)} FCFA</span></div>
+    <div class="total-row"><span class="total-lbl">TVA <small>${tva}%</small></span><span class="total-val">${fmt(tvaAmt)} FCFA</span></div>
+    <div class="total-row grand"><span class="total-lbl">TOTAL TTC</span><span class="total-val">${fmt(ttc)} FCFA</span></div>`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ACTIONS
+═══════════════════════════════════════════════════════════ */
+function toggleCard(li){
+  document.getElementById(`card-${li}`).classList.toggle('open');
+}
+function changeQty(li,ii,d){
+  const nv=Math.max(0,getQty(li,ii)+d);
+  state.quantities[`${li}_${ii}`]=nv;
+  const inp=document.getElementById(`qty-${li}-${ii}`);
+  if(inp) inp.value=nv;
+  updateItem(li,ii);
+}
+function setQty(li,ii,v){
+  state.quantities[`${li}_${ii}`]=Math.max(0,parseFloat(v)||0);
+  updateItem(li,ii);
+}
+function setPU(li,ii,v){
+  state.puValues[`${li}_${ii}`]=Math.max(0,parseFloat(v)||0);
+  updateItem(li,ii);
+}
+function setCoeff(li,v){
+  state.coeffs[li]=Math.max(0,parseFloat(v)||1);
+  recalc();
+}
+function updateItem(li,ii){
+  const qty=getQty(li,ii), pu=getPU(li,ii), c=getCoeff(li);
+  const el=document.getElementById(`tot-${li}-${ii}`);
+  if(el){ el.textContent=fmt(qty*pu*c); el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
+  updateLot(li); saveState();
+}
+function updateLot(li){
+  const st=lotTotal(li);
+  const h=document.getElementById(`hdr-tot-${li}`);
+  const s=document.getElementById(`st-${li}`);
+  if(h) h.innerHTML=`<span class="lot-total-lbl">SOUS-TOTAL</span>${fmt(st)}`;
+  if(s) s.textContent=fmt(st)+' FCFA';
+  updateAllProgress();
+  updateHeader();
+}
+function recalc(){
+  LOTS.forEach((_,li)=>{ LOTS[li].items.forEach((_,ii)=>updateItem(li,ii)); });
+  renderRecap(); saveState();
+}
+function updateHeader(){
+  const el=document.getElementById('hdr-total-display');
+  if(el){
+    const gHT=grandHT(), tva=getTVA(), imp=getImprev(), fg=getFG();
+    const base=gHT*(1+imp/100+fg/100), ttc=base*(1+tva/100);
+    el.textContent=`TTC: ${fmt(ttc)} FCFA`;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MODAL GENERATE
+═══════════════════════════════════════════════════════════ */
+function openModal(){
+  const ov=document.getElementById('modal-overlay');
+  const lines=document.getElementById('modal-lines');
+  const ttcEl=document.getElementById('modal-ttc');
+  const gHT=grandHT(), tva=getTVA(), imp=getImprev(), fg=getFG();
+  const impAmt=gHT*imp/100, fgAmt=gHT*fg/100;
+  const base=gHT+impAmt+fgAmt, tvaAmt=base*tva/100, ttc=base+tvaAmt;
+
+  lines.innerHTML=LOTS.map((lot,li)=>`
+    <div class="devis-line">
+      <span class="dl">${lot.emoji} LOT ${lot.id} – ${lot.name}</span>
+      <span class="dv">${fmt(lotTotal(li))}</span>
+    </div>`).join('')+`
+    <div class="devis-line" style="margin-top:6px;padding-top:10px;border-top:1px solid rgba(0,180,255,0.15);">
+      <span class="dl">Total HT</span><span class="dv">${fmt(gHT)}</span>
+    </div>
+    <div class="devis-line">
+      <span class="dl">Imprévus (${imp}%)</span><span class="dv">${fmt(impAmt)}</span>
+    </div>
+    <div class="devis-line">
+      <span class="dl">Frais généraux (${fg}%)</span><span class="dv">${fmt(fgAmt)}</span>
+    </div>
+    <div class="devis-line">
+      <span class="dl">TVA (${tva}%)</span><span class="dv">${fmt(tvaAmt)}</span>
+    </div>`;
+
+  ttcEl.textContent=fmt(ttc)+' FCFA';
+  ov.classList.add('show');
+  ov.onclick=e=>{ if(e.target===ov) closeModal(); };
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   EXPORT CSV
+═══════════════════════════════════════════════════════════ */
+function exportCSV(){
+  const nom=document.getElementById('proj-nom')?.value||'Projet';
+  let csv='Lot;Réf;Désignation;Unité;Quantité;Prix unit.;Montant HT;Coeff;Montant corrigé\n';
+  LOTS.forEach((lot,li)=>{
+    lot.items.forEach((item,ii)=>{
+      const qty=getQty(li,ii), pu=getPU(li,ii), c=getCoeff(li);
+      csv+=`LOT ${lot.id};${item.ref};${item.desc};${item.unit};${qty};${pu};${qty*pu};${c};${qty*pu*c}\n`;
+    });
+    csv+=`;;SOUS-TOTAL LOT ${lot.id};;;;;;;${lotTotal(li)}\n\n`;
+  });
+  const gHT=grandHT(), tva=getTVA(), imp=getImprev(), fg=getFG();
+  const impAmt=gHT*imp/100, fgAmt=gHT*fg/100;
+  const base=gHT+impAmt+fgAmt, ttc=base*(1+tva/100);
+  csv+=`\n;;TOTAL HT;;;;;;;${gHT}\n;;Imprévus ${imp}%;;;;;;;${impAmt}\n;;Frais généraux ${fg}%;;;;;;;${fgAmt}\n;;BASE HT;;;;;;;${base}\n;;TVA ${tva}%;;;;;;;${base*tva/100}\n;;TOTAL TTC;;;;;;;${ttc}\n`;
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+csv);
+  a.download=`BAT007_Devis_${nom.replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  showToast('✓ CSV exporté');
+}
+
+function shareDevis(){
+  const gHT=grandHT(), tva=getTVA(), imp=getImprev(), fg=getFG();
+  const ttc=gHT*(1+imp/100+fg/100)*(1+tva/100);
+  const text=`📋 BAT007 – Devis Quantitatif\n\n${LOTS.map((l,li)=>`${l.emoji} LOT ${l.id} : ${fmt(lotTotal(li))} FCFA`).join('\n')}\n\n💰 TOTAL TTC : ${fmt(ttc)} FCFA`;
+  if(navigator.share){ navigator.share({title:'BAT007 – Devis',text}); }
+  else { navigator.clipboard.writeText(text).then(()=>showToast('✓ Copié dans le presse-papier')); }
+}
+
+function resetConfirm(){
+  if(confirm('⚠️ Réinitialiser toutes les quantités et prix aux valeurs par défaut ?')){
+    state={quantities:{},puValues:{},coeffs:{}};
+    saveState(); renderLots(); recalc();
+    showToast('✓ Données réinitialisées');
+    switchTab('lots');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════════════ */
+function switchTab(name){
+  const idx={lots:0,recap:1,params:2}[name];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(`screen-${name}`).classList.add('active');
+  // Move indicator
+  const tabs=document.querySelectorAll('.tab');
+  const ind=document.getElementById('tab-indicator');
+  if(ind && tabs[idx]){
+    ind.style.left=tabs[idx].offsetLeft+'px';
+    ind.style.width=tabs[idx].offsetWidth+'px';
+  }
+  if(name==='recap'){ renderRecap(); }
+  if(name==='params'){ renderParams(); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════════ */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PWA INSTALL
+═══════════════════════════════════════════════════════════ */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  document.getElementById('install-banner').classList.add('show');
+});
+function installApp(){
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(()=>{
+    deferredPrompt=null;
+    document.getElementById('install-banner').classList.remove('show');
+    showToast('🎉 BAT007 installé !');
+  });
+}
+window.addEventListener('appinstalled',()=>{
+  document.getElementById('install-banner').classList.remove('show');
+  showToast('🎉 BAT007 installé !');
+});
+
+/* ═══════════════════════════════════════════════════════════
+   SERVICE WORKER
+═══════════════════════════════════════════════════════════ */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('proj-date').value=new Date().toISOString().slice(0,10);
+  renderLots();
+  updateHeader();
+  // Tab indicator initial
+  setTimeout(()=>{
+    const t=document.querySelector('.tab.active');
+    const ind=document.getElementById('tab-indicator');
+    if(t&&ind){ ind.style.left=t.offsetLeft+'px'; ind.style.width=t.offsetWidth+'px'; }
+    // Open first lot
+    document.getElementById('card-0')?.classList.add('open');
+    updateAllProgress();
+  },2800);
+  // Hide splash
+  document.getElementById('splash').classList.add('hide');
+  setTimeout(()=>{ document.getElementById('splash').style.display='none'; },3100);
+});
+</script>
+
+<style media="print">
+#bg-canvas,.grid-lines,.scan-line,#splash,#tabs,#header,#install-banner,#toast,#bottom-safe,.gen-btn-wrap{display:none!important;}
+body{background:#fff!important;color:#000!important;overflow:auto!important;}
+#app,#screens{height:auto!important;overflow:visible!important;}
+.screen{position:static!important;display:none!important;padding:0!important;}
+#screen-recap{display:block!important;}
+.proj-card,.recap-card,.total-card{background:#fff!important;border:1px solid #ccc!important;color:#000!important;}
+.proj-input,.recap-name-t,.total-lbl,.recap-val,.total-val{color:#000!important;}
+</style>
+</body>
+</html>
